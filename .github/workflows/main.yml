@@ -12,10 +12,10 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install Capacitor & Build Qurba-iOS-1.2.8.ipa
         run: |
@@ -25,16 +25,41 @@ jobs:
           npm install
           npx cap add ios || true
           npx cap sync ios
+
           APPICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
           mkdir -p "$APPICON_DIR"
           if [ -f "ios-icons/AppIcon-1024.png" ]; then
             cp ios-icons/AppIcon-1024.png "$APPICON_DIR/AppIcon-512@2x.png"
             node -e "require('fs').writeFileSync('$APPICON_DIR/Contents.json', JSON.stringify({images:[{filename:'AppIcon-512@2x.png',idiom:'universal',platform:'ios',size:'1024x1024'}],info:{author:'xcode',version:1}}, null, 2))"
           fi
+
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName قُــرْبَى" ios/App/App/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.2.8" ios/App/App/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 128" ios/App/App/Info.plist || true
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build_out CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+          if [ -f "ios/App/Podfile" ]; then
+            (cd ios/App && pod install)
+          fi
+
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            BUILD_TARGET="-workspace ios/App/App.xcworkspace"
+          else
+            BUILD_TARGET="-project ios/App/App.xcodeproj"
+          fi
+
+          xcodebuild $BUILD_TARGET \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build_out \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build
+
           mkdir -p ipa_stage/Payload
           cp -R build_out/Build/Products/Release-iphoneos/App.app ipa_stage/Payload/Qurba.app
           cd ipa_stage
