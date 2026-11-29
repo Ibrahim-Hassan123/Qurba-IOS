@@ -1,0 +1,19 @@
+{
+  "name": "qurba-ios",
+  "version": "1.2.8",
+  "description": "Qurba Islamic Companion - iOS App (Capacitor)",
+  "author": "Eng. Ibrahim Hassan",
+  "scripts": {
+    "ios:sync": "npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/browser": "^6.0.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0",
+    "@capacitor/local-notifications": "^6.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

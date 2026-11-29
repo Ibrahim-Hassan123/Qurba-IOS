@@ -1,0 +1,19 @@
+{
+  "appId": "com.ibrahimhassan.qurba",
+  "appName": "قُــرْبَى",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "presentationOptions": [
+        "alert",
+        "sound",
+        "badge"
+      ]
+    }
+  }
+}
