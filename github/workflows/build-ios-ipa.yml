@@ -1,1 +1,77 @@
 
+name: Build Qurba iOS IPA (v1.2.8)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-14
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Capacitor & iOS platform
+        run: |
+          npm install
+          npx cap add ios || true
+          npx cap sync ios
+
+      - name: Apply Qurba AppIcon (1024x1024) & Display Name
+        run: |
+          APPICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          mkdir -p "$APPICON_DIR"
+          cp ios-icons/AppIcon-1024.png "$APPICON_DIR/AppIcon-512@2x.png"
+          cat > "$APPICON_DIR/Contents.json" << 'JSON'
+          {
+            "images": [
+              {
+                "filename": "AppIcon-512@2x.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          JSON
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName قُــرْبَى" ios/App/App/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.2.8" ios/App/App/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 128" ios/App/App/Info.plist || true
+
+      - name: Build Unsigned iOS App with Xcode
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build_out \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Qurba-iOS-1.2.8.ipa
+        run: |
+          mkdir -p ipa_stage/Payload
+          cp -R build_out/Build/Products/Release-iphoneos/App.app ipa_stage/Payload/Qurba.app
+          cd ipa_stage
+          zip -qry ../Qurba-iOS-1.2.8.ipa Payload
+          ls -lh ../Qurba-iOS-1.2.8.ipa
+
+      - name: Upload Qurba-iOS-1.2.8.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qurba-iOS-1.2.8-IPA
+          path: Qurba-iOS-1.2.8.ipa
